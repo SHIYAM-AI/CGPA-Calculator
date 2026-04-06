@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CGPA Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --card: #1a1a26;
+      --border: #2a2a3e;
+      --accent: #7c6dfa;
+      --accent2: #fa6d8a;
+      --accent3: #6dfacc;
+      --text: #e8e8f0;
+      --muted: #7070a0;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124,109,250,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,109,250,.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: .15;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 { width: 400px; height: 400px; background: var(--accent); top: -120px; left: -120px; }
+    .orb-2 { width: 300px; height: 300px; background: var(--accent2); bottom: -80px; right: -80px; }
+    .orb-3 { width: 200px; height: 200px; background: var(--accent3); top: 50%; left: 65%; }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: fadeDown .7s ease both;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid rgba(124,109,250,.35);
+      padding: 4px 14px;
+      border-radius: 100px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.2rem, 6vw, 3.5rem);
+      font-weight: 800;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff 0%, var(--accent) 55%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+
+    .subtitle { color: var(--muted); font-size: 12px; letter-spacing: .05em; }
+
+    /* Formula */
+    .formula-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 32px;
+      font-size: 12px;
+      color: var(--muted);
+      animation: fadeUp .6s .1s ease both;
+    }
+    .formula-box .key { color: var(--accent3); }
+
+    /* Column headers */
+    .col-headers {
+      display: grid;
+      grid-template-columns: 36px 1fr 170px 120px 42px;
+      gap: 10px;
+      padding: 0 16px 8px;
+      font-size: 10px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Subject rows */
+    .subjects-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+
+    .subject-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 170px 120px 42px;
+      gap: 10px;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      animation: fadeUp .35s ease both;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .subject-row:hover { border-color: rgba(124,109,250,.4); }
+
+    .row-num {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--accent);
+      text-align: center;
+    }
+
+    .subject-row input,
+    .subject-row select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      padding: 8px 11px;
+      width: 100%;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .subject-row input:focus,
+    .subject-row select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124,109,250,.14);
+    }
+    .subject-row select option { background: #1a1a26; }
+
+    .del-btn {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: color .2s, border-color .2s, background .2s;
+    }
+    .del-btn:hover {
+      color: var(--accent2);
+      border-color: var(--accent2);
+      background: rgba(250,109,138,.08);
+    }
+
+    /* Buttons */
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 36px;
+      flex-wrap: wrap;
+      animation: fadeUp .6s .2s ease both;
+    }
+
+    .btn {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      padding: 11px 20px;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-add {
+      background: rgba(124,109,250,.12);
+      color: var(--accent);
+      border: 1px solid rgba(124,109,250,.28);
+    }
+    .btn-add:hover { background: rgba(124,109,250,.22); box-shadow: 0 0 18px rgba(124,109,250,.2); }
+
+    .btn-clear {
+      background: rgba(250,109,138,.1);
+      color: var(--accent2);
+      border: 1px solid rgba(250,109,138,.25);
+    }
+    .btn-clear:hover { background: rgba(250,109,138,.18); }
+
+    .btn-calc {
+      background: linear-gradient(135deg, var(--accent), #5040d0);
+      color: #fff;
+      margin-left: auto;
+      padding: 11px 30px;
+      box-shadow: 0 4px 22px rgba(124,109,250,.35);
+    }
+    .btn-calc:hover { box-shadow: 0 6px 30px rgba(124,109,250,.55); }
+
+    /* Result card */
+    .result-card {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .result-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+    }
+    .result-card.visible {
+      display: block;
+      animation: fadeUp .5s ease both;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 14px;
+      text-align: center;
+    }
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .cgpa-display {
+      text-align: center;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .cgpa-label {
+      font-size: 10px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .cgpa-value {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(3rem, 10vw, 5rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent3), var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.1;
+    }
+    .cgpa-grade {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .cgpa-grade strong { font-family: 'Syne', sans-serif; }
+
+    /* Animations */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .col-headers { display: none; }
+      .subject-row {
+        grid-template-columns: 28px 1fr 40px;
+        grid-template-rows: auto auto;
+      }
+      .subject-row select { grid-column: 1 / 3; }
+      .subject-row input[type="number"] { grid-column: 1 / 3; }
+      .subject-row .del-btn { grid-row: 1; grid-column: 3; }
+      .btn-calc { width: 100%; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="container">
+
+  <header>
+    <div class="tag">Academic Tool</div>
+    <h1>CGPA Calculator</h1>
+    <p class="subtitle">Enter grade points &amp; credits for each subject to compute your CGPA</p>
+  </header>
+
+  <div class="formula-box">
+    <span class="key">FORMULA</span> &nbsp;→&nbsp;
+    CGPA = <span class="key">Σ</span>(Grade Points × Credits) ÷ <span class="key">Σ</span>(Total Credits)
+  </div>
+
+  <div class="col-headers">
+    <div>#</div>
+    <div>Subject Name</div>
+    <div>Grade Points</div>
+    <div>Credits</div>
+    <div></div>
+  </div>
+  <!-- order in DOM: name → grade → credits → del -->
+
+  <div class="subjects-list" id="subjectsList"></div>
+
+  <div class="actions">
+    <button class="btn btn-add" onclick="addSubject()">＋ Add Subject</button>
+    <button class="btn btn-clear" onclick="clearAll()">↺ Reset</button>
+    <button class="btn btn-calc" onclick="calculate()">Calculate CGPA →</button>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-grid">
+      <div class="stat-box">
+        <div class="stat-label">Subjects</div>
+        <div class="stat-value" id="rSubjects">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Total Credits</div>
+        <div class="stat-value" id="rCredits">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Σ (GP × Credits)</div>
+        <div class="stat-value" id="rWeighted">—</div>
+      </div>
+    </div>
+    <div class="cgpa-display">
+      <div class="cgpa-label">Your CGPA</div>
+      <div class="cgpa-value" id="rCGPA">0.00</div>
+      <div class="cgpa-grade" id="rGrade"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let count = 0;
+
+  const grades = [
+    { val: 10, label: 'O  — Outstanding (10)' },
+    { val: 9,  label: 'A+ — Excellent (9)' },
+    { val: 8,  label: 'A  — Very Good (8)' },
+    { val: 7,  label: 'B+ — Good (7)' },
+    { val: 6,  label: 'B  — Above Average (6)' },
+    { val: 5,  label: 'C  — Average (5)' },
+    { val: 4,  label: 'P  — Pass (4)' },
+    { val: 0,  label: 'F  — Fail (0)' },
+  ];
+
+  function addSubject(name='', gp='', cr='') {
+    count++;
+    const id = count;
+    const list = document.getElementById('subjectsList');
+    const row = document.createElement('div');
+    row.className = 'subject-row';
+    row.id = `row-${id}`;
+
+    const opts = grades.map(g =>
+      `<option value="${g.val}" ${String(gp)===String(g.val)?'selected':''}>${g.label}</option>`
+    ).join('');
+
+    const creditOpts = [1,2,3,4,5,6].map(c =>
+      `<option value="${c}" ${String(cr)===String(c)?'selected':''}>${c} Credit${c>1?'s':''}</option>`
+    ).join('');
+
+    row.innerHTML = `
+      <div class="row-num">${id}</div>
+      <input type="text" class="subj-name" placeholder="Subject name (optional)" value="${name}" />
+      <select class="subj-grade">
+        <option value="" disabled ${gp===''?'selected':''}>— Select Grade —</option>
+        ${opts}
+      </select>
+      <select class="subj-credits">
+        <option value="" disabled ${cr===''?'selected':''}>— Credits —</option>
+        ${creditOpts}
+      </select>
+      <button class="del-btn" onclick="removeRow(${id})" title="Remove">×</button>
+    `;
+    list.appendChild(row);
+  }
+
+  function removeRow(id) {
+    const row = document.getElementById(`row-${id}`);
+    if (!row) return;
+    row.style.transition = 'opacity .18s, transform .18s';
+    row.style.opacity = '0';
+    row.style.transform = 'translateX(16px)';
+    setTimeout(() => row.remove(), 180);
+  }
+
+  function clearAll() {
+    document.getElementById('subjectsList').innerHTML = '';
+    document.getElementById('resultCard').classList.remove('visible');
+    count = 0;
+    addSubject(); addSubject(); addSubject();
+  }
+
+  function gradeInfo(cgpa) {
+    if (cgpa >= 9.5) return ['S — Exceptional', '#ffd700'];
+    if (cgpa >= 8.5) return ['A — Excellent',   '#6dfacc'];
+    if (cgpa >= 7.5) return ['B — Very Good',    '#7c6dfa'];
+    if (cgpa >= 6.5) return ['C — Good',         '#fa9e6d'];
+    if (cgpa >= 5.5) return ['D — Average',      '#a0a0c0'];
+    if (cgpa >= 4.0) return ['E — Pass',         '#c0c0d0'];
+    return            ['F — Fail',               '#fa6d8a'];
+  }
+
+  function calculate() {
+    const rows = document.querySelectorAll('.subject-row');
+    if (!rows.length) { alert('Add at least one subject.'); return; }
+
+    let sumW = 0, sumC = 0, valid = 0, errs = [];
+
+    rows.forEach((row, i) => {
+      const gp = row.querySelector('.subj-grade').value;
+      const cr = parseFloat(row.querySelector('.subj-credits').value);
+
+      if (gp === '') { errs.push(`Row ${i+1}: please select a grade`); return; }
+      if (isNaN(cr) || cr <= 0) { errs.push(`Row ${i+1}: please select credits`); return; }
+
+      sumW += parseFloat(gp) * cr;
+      sumC += cr;
+      valid++;
+    });
+
+    if (errs.length) { alert('Fix the following:\n\n' + errs.join('\n')); return; }
+    if (valid === 0) { alert('No valid data to calculate.'); return; }
+
+    const cgpa = sumC > 0 ? sumW / sumC : 0;
+    const [label, color] = gradeInfo(cgpa);
+
+    document.getElementById('rSubjects').textContent  = valid;
+    document.getElementById('rCredits').textContent   = sumC.toFixed(1);
+    document.getElementById('rWeighted').textContent  = sumW.toFixed(2);
+    document.getElementById('rGrade').innerHTML       = `Grade: <strong style="color:${color}">${label}</strong>`;
+
+    const card = document.getElementById('resultCard');
+    card.classList.add('visible');
+
+    // Count-up animation
+    const el = document.getElementById('rCGPA');
+    let step = 0, total = 50;
+    const timer = setInterval(() => {
+      step++;
+      el.textContent = (cgpa * step / total).toFixed(2);
+      if (step >= total) { el.textContent = cgpa.toFixed(2); clearInterval(timer); }
+    }, 18);
+
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // Init
+  addSubject(); addSubject(); addSubject();
+</script>
+</body>
+</html>
